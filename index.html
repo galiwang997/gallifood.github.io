@@ -1,0 +1,911 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>有点食意</title>
+    
+    <!-- 1. React Dependencies -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- 2. Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 3. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 4. HTML to Image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+
+    <!-- 5. Google Fonts (Simple & Elegant) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'retro-bg': '#f9f7f2',
+              'retro-paper': '#fffefc',
+              'retro-accent': '#d45d5d', // Softer red
+              'retro-green': '#8cb369',
+              'retro-text': '#433a33',
+              'retro-muted': '#a5a58d',
+              'retro-line': '#e6e2d3',
+              'retro-cream': '#fffbf0',
+            },
+            fontFamily: {
+              serif: ['"Noto Serif SC"', 'serif'],
+              sans: ['"Noto Sans SC"', 'sans-serif'],
+            },
+            boxShadow: {
+              'retro': '4px 4px 0px 0px rgba(67, 58, 51, 0.1)',
+              'retro-hover': '2px 2px 0px 0px rgba(67, 58, 51, 0.1)',
+              'card': '0 10px 30px -10px rgba(0,0,0,0.08)',
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.5s ease-out forwards',
+              'slide-up': 'slideUp 0.5s ease-out forwards',
+            },
+            keyframes: {
+              fadeIn: {
+                '0%': { opacity: '0' },
+                '100%': { opacity: '1' },
+              },
+              slideUp: {
+                '0%': { transform: 'translateY(20px)', opacity: '0' },
+                '100%': { transform: 'translateY(0)', opacity: '1' },
+              }
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      body {
+        background-color: #f9f7f2;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #e6e2d3;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #d45d5d;
+      }
+      .font-hand {
+         font-family: "Noto Serif SC", serif;
+         font-style: italic;
+      }
+      .no-select {
+        user-select: none;
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+    "html-to-image": "https://aistudiocdn.com/html-to-image@^1.11.13"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+      const htmlToImage = window.htmlToImage;
+
+      // --- INLINE ICONS ---
+      const Icons = {
+        ChefHat: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>,
+        Sparkles: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+        Upload: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+        ArrowLeft: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>,
+        Save: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 21H5a2 2 0 0 1-2 2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+        BookOpen: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+        Plus: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+        Download: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+        Trash2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+        ChevronRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="9 18 15 12 9 6"/></svg>,
+        Home: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+        Search: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+        X: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+        Lightbulb: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5 0-2.2-1.8-4-4-4a4 4 0 0 0-4 4c0 1.5.5 2.5 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>,
+        PenTool: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>,
+        Edit3: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>,
+        Clock: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+        Utensils: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>,
+      };
+
+      const Icon = ({ name, ...props }) => {
+        const Component = Icons[name];
+        return Component ? <Component {...props} /> : null;
+      };
+
+      // --- CONSTANTS ---
+      const IngredientCategory = {
+        MEAT: '肉类',
+        VEGETABLE: '菜类',
+        CARB: '碳水',
+        SEASONING: '调料',
+        OTHER: '其他'
+      };
+      const RecipeSource = { EXCLUSIVE: '独家食谱', COLLECTED: '收录食谱' };
+      const CuisineType = {
+        LOW_FAT: '减脂餐', HOME_COOKING: '家常菜', NORTHEAST: '东北菜',
+        SOUTHWEST: '西南菜', CANTONESE: '粤菜', WESTERN: '西餐',
+        KOREAN: '韩餐', JAPANESE: '日料', SOUTHEAST_ASIAN: '东南亚',
+        DESSERT: '甜点饮品', OTHER: '其他'
+      };
+      const CUISINE_OPTIONS = Object.values(CuisineType);
+      const PREDEFINED_INGREDIENTS = [
+        { name: '猪肉', category: IngredientCategory.MEAT },
+        { name: '牛肉', category: IngredientCategory.MEAT },
+        { name: '鸡胸肉', category: IngredientCategory.MEAT },
+        { name: '鸡翅', category: IngredientCategory.MEAT },
+        { name: '排骨', category: IngredientCategory.MEAT },
+        { name: '虾', category: IngredientCategory.MEAT },
+        { name: '鱼', category: IngredientCategory.MEAT },
+        { name: '鸡蛋', category: IngredientCategory.MEAT },
+        { name: '午餐肉', category: IngredientCategory.MEAT },
+        { name: '白菜', category: IngredientCategory.VEGETABLE },
+        { name: '青菜', category: IngredientCategory.VEGETABLE },
+        { name: '土豆', category: IngredientCategory.VEGETABLE },
+        { name: '西红柿', category: IngredientCategory.VEGETABLE },
+        { name: '黄瓜', category: IngredientCategory.VEGETABLE },
+        { name: '茄子', category: IngredientCategory.VEGETABLE },
+        { name: '西兰花', category: IngredientCategory.VEGETABLE },
+        { name: '胡萝卜', category: IngredientCategory.VEGETABLE },
+        { name: '蘑菇', category: IngredientCategory.VEGETABLE },
+        { name: '洋葱', category: IngredientCategory.VEGETABLE },
+        { name: '米饭', category: IngredientCategory.CARB },
+        { name: '面条', category: IngredientCategory.CARB },
+        { name: '馒头', category: IngredientCategory.CARB },
+        { name: '意面', category: IngredientCategory.CARB },
+        { name: '红薯', category: IngredientCategory.CARB },
+        { name: '玉米', category: IngredientCategory.CARB },
+        { name: '粉丝', category: IngredientCategory.CARB },
+        { name: '年糕', category: IngredientCategory.CARB },
+        { name: '盐', category: IngredientCategory.SEASONING },
+        { name: '糖', category: IngredientCategory.SEASONING },
+        { name: '酱油', category: IngredientCategory.SEASONING },
+        { name: '醋', category: IngredientCategory.SEASONING },
+        { name: '料酒', category: IngredientCategory.SEASONING },
+        { name: '蚝油', category: IngredientCategory.SEASONING },
+        { name: '辣椒粉', category: IngredientCategory.SEASONING },
+        { name: '蒜', category: IngredientCategory.SEASONING },
+        { name: '姜', category: IngredientCategory.SEASONING },
+        { name: '葱', category: IngredientCategory.SEASONING },
+        { name: '黑胡椒', category: IngredientCategory.SEASONING },
+      ];
+      const CATEGORY_LABELS = {
+        [IngredientCategory.MEAT]: '🥩 肉蛋海鲜',
+        [IngredientCategory.VEGETABLE]: '🥦 蔬菜菌菇',
+        [IngredientCategory.CARB]: '🍞 碳水主食',
+        [IngredientCategory.SEASONING]: '🧂 调味辅料',
+        [IngredientCategory.OTHER]: '✨ 其他',
+      };
+
+      // --- COMPONENTS ---
+
+      const IngredientPicker = ({ selectedIngredients, onChange }) => {
+        const [activeTab, setActiveTab] = useState(IngredientCategory.MEAT);
+        const [customName, setCustomName] = useState('');
+
+        const handleAddIngredient = (name, category) => {
+          if (selectedIngredients.some(i => i.name === name)) return;
+          onChange([...selectedIngredients, { name, category, amount: '' }]);
+        };
+        const handleRemoveIngredient = (index) => {
+          const newIng = [...selectedIngredients]; newIng.splice(index, 1); onChange(newIng);
+        };
+        const handleAmountChange = (index, val) => {
+          const newIng = [...selectedIngredients]; newIng[index].amount = val; onChange(newIng);
+        };
+        const handleCustomAdd = () => {
+          if (customName.trim()) { handleAddIngredient(customName.trim(), activeTab); setCustomName(''); }
+        };
+        const currentOptions = PREDEFINED_INGREDIENTS.filter(i => i.category === activeTab);
+
+        return (
+          <div className="w-full space-y-4">
+            <div className="flex flex-wrap gap-2 mb-4">
+              {Object.values(IngredientCategory).map((cat) => (
+                <button
+                  key={cat} type="button" onClick={() => setActiveTab(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                    activeTab === cat ? 'bg-retro-accent text-white border-retro-accent shadow-sm' : 'bg-white text-retro-text border-retro-muted/30 hover:bg-orange-50'
+                  }`}
+                >
+                  {CATEGORY_LABELS[cat]}
+                </button>
+              ))}
+            </div>
+            <div className="bg-white/50 p-3 rounded-xl border border-retro-line border-dashed">
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 mb-4">
+                {currentOptions.map((item) => {
+                  const isSelected = selectedIngredients.some(i => i.name === item.name);
+                  return (
+                    <button
+                      key={item.name} type="button" disabled={isSelected}
+                      onClick={() => handleAddIngredient(item.name, item.category)}
+                      className={`text-xs py-1 px-1 rounded-md border transition-colors truncate ${
+                        isSelected ? 'bg-stone-100 text-stone-300 border-transparent cursor-not-allowed' : 'bg-retro-paper border-retro-line hover:border-retro-accent text-retro-text'
+                      }`}
+                    >
+                      {item.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text" value={customName} onChange={(e) => setCustomName(e.target.value)}
+                  placeholder={`添加其他${activeTab}...`}
+                  className="flex-1 px-3 py-2 rounded-lg border border-retro-line focus:border-retro-accent focus:outline-none bg-white text-xs"
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleCustomAdd())}
+                />
+                <button type="button" onClick={handleCustomAdd} className="p-2 bg-retro-accent text-white rounded-lg hover:brightness-110 active:translate-y-0.5"><Icon name="Plus" size={16} /></button>
+              </div>
+            </div>
+            {selectedIngredients.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <h4 className="font-serif font-bold text-retro-text text-xs opacity-70 mb-2">已选食材清单</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedIngredients.map((item, index) => (
+                    <div key={`${item.name}-${index}`} className="flex items-center gap-2 bg-[#fff9f0] p-1.5 rounded-md shadow-sm group hover:bg-white transition-colors">
+                      <span className="text-[10px] font-bold text-white bg-retro-muted/80 px-1 rounded-sm shrink-0">{item.category.charAt(0)}</span>
+                      <span className="font-medium text-retro-text flex-1 truncate text-xs">{item.name}</span>
+                      <input
+                        type="text" value={item.amount} onChange={(e) => handleAmountChange(index, e.target.value)}
+                        placeholder="用量" className="w-16 text-[10px] bg-transparent border-none outline-none text-right text-retro-muted focus:text-retro-accent"
+                      />
+                      <button type="button" onClick={() => handleRemoveIngredient(index)} className="text-stone-300 hover:text-retro-accent"><Icon name="X" size={14} /></button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      const RecipeCard = ({ recipe, id, className = '' }) => {
+        const dateStr = new Date(recipe.createdAt).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '.');
+        return (
+          <div id={id} className={`bg-retro-paper shadow-card relative overflow-hidden text-retro-text ${className}`} style={{ borderRadius: '2px' }}>
+            <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}></div>
+            <div className="p-8 relative z-10 flex flex-col items-center">
+              <div className="w-full flex items-center justify-between mb-5 opacity-80">
+                <span className="text-[10px] font-mono text-retro-muted tracking-widest">{dateStr}</span>
+                <div className="h-[1px] flex-1 bg-retro-accent/30 mx-4"></div>
+                <span className="text-[10px] font-serif text-retro-accent tracking-[0.2em]">食单</span>
+              </div>
+              <div className="text-center mb-6 w-full">
+                <h2 className="font-serif text-2xl font-bold text-retro-text tracking-wider mb-3 relative inline-block">
+                  {recipe.name}
+                  <div className="absolute -bottom-1 left-0 right-0 h-[2px] bg-retro-line/50"></div>
+                </h2>
+                <div className="flex items-center justify-center gap-3 text-xs text-retro-muted font-serif mt-2">
+                  <span className="px-2 py-0.5 bg-retro-bg rounded-sm">{recipe.cuisine}</span>
+                  <span className="w-0.5 h-3 bg-retro-line"></span>
+                  <span>{recipe.source}</span>
+                  {recipe.cookingTime && (
+                    <>
+                      <span className="w-0.5 h-3 bg-retro-line"></span>
+                      <span className="flex items-center gap-1 text-retro-accent"><Icon name="Clock" size={12} /> {recipe.cookingTime}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="w-full bg-white p-1.5 border border-retro-line shadow-sm mb-8">
+                <div className="w-full aspect-[4/3] bg-stone-50 overflow-hidden relative">
+                  {recipe.image ? <img src={recipe.image} alt={recipe.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-retro-muted text-xs italic"><Icon name="Utensils" size={24} className="opacity-20" /></div>}
+                </div>
+              </div>
+              <div className="w-full mb-8">
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <div className="w-1 h-1 bg-retro-accent rounded-full opacity-50"></div>
+                  <h3 className="font-serif font-bold text-sm text-retro-text tracking-widest">食材清单</h3>
+                  <div className="w-1 h-1 bg-retro-accent rounded-full opacity-50"></div>
+                </div>
+                <div className="grid grid-cols-1 gap-y-2 px-2">
+                  {recipe.ingredients.map((ing, i) => (
+                    <div key={i} className="flex items-baseline justify-between text-xs group">
+                      <span className="font-serif text-retro-text font-medium relative bg-retro-paper z-10 pr-2 group-hover:text-retro-accent transition-colors">{ing.name}</span>
+                      <span className="flex-1 border-b border-dotted border-retro-line mx-1 mb-1"></span>
+                      <span className="font-mono text-retro-muted relative bg-retro-paper z-10 pl-2">{ing.amount}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {recipe.notes && (
+                <div className="w-full mb-6">
+                  <div className="w-full bg-retro-bg/30 p-4 rounded-sm border border-retro-line/50 text-xs text-retro-text/80 leading-relaxed font-serif text-justify">
+                    {recipe.notes.split('\n').map((line, index) => <p key={index} className="mb-1 last:mb-0 min-h-[1em]">{line}</p>)}
+                  </div>
+                </div>
+              )}
+              <div className="mt-auto w-full pt-4 border-t border-retro-line flex flex-wrap gap-2 justify-center">
+                {recipe.tags && recipe.tags.map(tag => (
+                  <span key={tag} className="text-[10px] bg-retro-accent text-white px-2 py-0.5 rounded-full font-medium shadow-sm">#{tag}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const SauceCard = ({ sauce, id, className = '' }) => {
+        const dateStr = new Date(sauce.createdAt).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '.');
+        return (
+          <div id={id} className={`bg-retro-paper shadow-card relative overflow-hidden text-retro-text ${className}`} style={{ borderRadius: '2px' }}>
+            <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}></div>
+            <div className="p-8 relative z-10 flex flex-col items-center">
+              <div className="w-full flex items-center justify-between mb-8 opacity-80">
+                <span className="text-[10px] font-mono text-retro-muted tracking-widest">{dateStr}</span>
+                <div className="h-[1px] flex-1 bg-retro-accent/30 mx-4"></div>
+                <span className="text-[10px] font-serif text-retro-accent tracking-[0.2em]">酱料</span>
+              </div>
+              <div className="mb-6 flex items-center justify-center gap-2 text-retro-text">
+                <Icon name="Utensils" size={16} className="text-retro-muted" />
+                <h2 className="font-serif text-xl font-bold tracking-[0.2em] text-retro-text">秘制配方</h2>
+                <Icon name="Utensils" size={16} className="text-retro-muted" />
+              </div>
+              {sauce.image && (
+                <div className="w-full bg-white p-1.5 border border-retro-line shadow-sm mb-6">
+                  <div className="w-full aspect-[4/3] bg-stone-50 overflow-hidden relative">
+                    <img src={sauce.image} alt="sauce" className="w-full h-full object-cover" />
+                  </div>
+                </div>
+              )}
+              <div className="w-full bg-retro-bg/30 p-6 rounded-sm border border-retro-line text-sm text-retro-text leading-loose font-serif text-justify whitespace-pre-wrap">{sauce.content}</div>
+              <div className="mt-8 text-center"><span className="text-[10px] text-retro-muted tracking-[0.3em] uppercase opacity-50">Sauce It Up</span></div>
+            </div>
+          </div>
+        );
+      };
+
+      // --- MAIN APP ---
+      function App() {
+        const [view, setView] = useState('home');
+        const [savedRecipes, setSavedRecipes] = useState([]);
+        const [savedTips, setSavedTips] = useState([]);
+        const [savedSauces, setSavedSauces] = useState([]);
+        const [currentRecipe, setCurrentRecipe] = useState(null);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [filteredRecipes, setFilteredRecipes] = useState([]);
+        const [editingId, setEditingId] = useState(null);
+        const [name, setName] = useState('');
+        const [image, setImage] = useState(null);
+        const [source, setSource] = useState(RecipeSource.EXCLUSIVE);
+        const [cuisine, setCuisine] = useState(CuisineType.HOME_COOKING);
+        const [cookingTime, setCookingTime] = useState('');
+        const [ingredients, setIngredients] = useState([]);
+        const [notes, setNotes] = useState('');
+        const [tags, setTags] = useState([]);
+        const [tagInput, setTagInput] = useState('');
+        const [newTipContent, setNewTipContent] = useState('');
+        const [editingTipId, setEditingTipId] = useState(null);
+        const [currentSauce, setCurrentSauce] = useState(null);
+        const [newSauceImage, setNewSauceImage] = useState(null);
+        const [newSauceContent, setNewSauceContent] = useState('');
+        const [isAddingSauce, setIsAddingSauce] = useState(false);
+        const [editingSauceId, setEditingSauceId] = useState(null);
+        const [isDownloading, setIsDownloading] = useState(false);
+        const fileInputRef = useRef(null);
+        const sauceInputRef = useRef(null);
+
+        useEffect(() => {
+          const saved = localStorage.getItem('retro_recipes');
+          const tips = localStorage.getItem('retro_tips');
+          const sauces = localStorage.getItem('retro_sauces');
+          if (saved) try { setSavedRecipes(JSON.parse(saved)); } catch (e) {}
+          if (tips) try { setSavedTips(JSON.parse(tips)); } catch (e) {}
+          if (sauces) try { setSavedSauces(JSON.parse(sauces)); } catch (e) {}
+        }, []);
+
+        useEffect(() => {
+          if (!searchTerm.trim()) { setFilteredRecipes(savedRecipes); } 
+          else {
+            const q = searchTerm.toLowerCase();
+            setFilteredRecipes(savedRecipes.filter(r => r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || (r.tags && r.tags.some(t => t.toLowerCase().includes(q)))));
+          }
+        }, [searchTerm, savedRecipes]);
+
+        // COMPRESS HELPER
+        const compressImage = (base64Str, maxWidth = 800, quality = 0.7) => {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = base64Str;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > maxWidth) {
+                        height = (height * maxWidth) / width;
+                        width = maxWidth;
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(base64Str); // Fallback
+            });
+        };
+
+        const saveToStorage = (recipes) => {
+             try {
+                 localStorage.setItem('retro_recipes', JSON.stringify(recipes));
+                 setSavedRecipes(recipes);
+             } catch (e) {
+                 console.error("Storage failed", e);
+                 alert("储存空间不足！请删除旧的食谱以释放空间。");
+                 // We still update state so user can continue in this session, but warn them.
+                 setSavedRecipes(recipes);
+             }
+        };
+        
+        const saveTipsToStorage = (tips) => { setSavedTips(tips); localStorage.setItem('retro_tips', JSON.stringify(tips)); };
+        const saveSaucesToStorage = (sauces) => { 
+            try {
+                localStorage.setItem('retro_sauces', JSON.stringify(sauces)); 
+                setSavedSauces(sauces);
+            } catch(e) {
+                alert("储存空间不足，无法保存酱料。");
+            }
+        };
+
+        const handleImageUpload = async (e) => {
+          const file = e.target.files?.[0];
+          if (file) { 
+              const reader = new FileReader(); 
+              reader.onloadend = async () => {
+                  const raw = reader.result;
+                  const compressed = await compressImage(raw);
+                  setImage(compressed); 
+              }; 
+              reader.readAsDataURL(file); 
+          }
+        };
+        const handleSauceImageUpload = (e) => {
+          const file = e.target.files?.[0];
+          if (file) { 
+              const reader = new FileReader(); 
+              reader.onloadend = async () => {
+                   const raw = reader.result;
+                   const compressed = await compressImage(raw);
+                   setNewSauceImage(compressed); 
+              }; 
+              reader.readAsDataURL(file); 
+          }
+        };
+        const handleAddTag = () => {
+            const val = tagInput.trim();
+            if (val && !tags.includes(val)) { setTags([...tags, val]); setTagInput(''); }
+        };
+        const handlePreview = () => {
+          if (!name) { alert("请填写菜品名称"); return; }
+          const tempRecipe = {
+              id: editingId || Date.now().toString(),
+              name, image, source, cuisine, cookingTime, ingredients, notes, tags, 
+              createdAt: editingId ? (savedRecipes.find(r => r.id === editingId)?.createdAt || Date.now()) : Date.now()
+          };
+          setCurrentRecipe(tempRecipe); setView('preview');
+        };
+        const handleConfirmSave = () => {
+            if (!currentRecipe) return;
+            const newRecipes = editingId ? savedRecipes.map(r => r.id === editingId ? currentRecipe : r) : [currentRecipe, ...savedRecipes];
+            saveToStorage(newRecipes);
+            resetForm(); setView('book');
+        };
+        const handleEdit = (r) => {
+            setName(r.name); setImage(r.image); setSource(r.source); setCuisine(r.cuisine);
+            setCookingTime(r.cookingTime || ''); setIngredients(r.ingredients); setNotes(r.notes);
+            setTags(r.tags || []); setEditingId(r.id); setView('form');
+        };
+        const handleDelete = (id) => {
+            if (confirm("确定要删除这篇食谱吗？")) {
+                const newRecipes = savedRecipes.filter(r => r.id !== id);
+                saveToStorage(newRecipes);
+                if (newRecipes.length === 0) setView('book'); else if (view === 'read') setView('book');
+            }
+        };
+        const handleSaveTip = () => {
+            if(!newTipContent.trim()) return;
+            if (editingTipId) {
+                saveTipsToStorage(savedTips.map(t => t.id === editingTipId ? { ...t, content: newTipContent } : t));
+                setEditingTipId(null);
+            } else {
+                saveTipsToStorage([{ id: Date.now().toString(), content: newTipContent, createdAt: Date.now() }, ...savedTips]);
+            }
+            setNewTipContent('');
+        };
+        const handleEditTip = (tip) => { setNewTipContent(tip.content); setEditingTipId(tip.id); };
+        const handleDeleteTip = (id) => {
+            if(confirm("确定删除这条笔记吗？")) {
+                saveTipsToStorage(savedTips.filter(t => t.id !== id));
+                if(editingTipId === id) { setEditingTipId(null); setNewTipContent(''); }
+            }
+        };
+        const handleSaveSauce = () => {
+            if (!newSauceContent.trim() && !newSauceImage) return;
+            if (editingSauceId) {
+                saveSaucesToStorage(savedSauces.map(s => s.id === editingSauceId ? { ...s, image: newSauceImage, content: newSauceContent } : s));
+                setEditingSauceId(null);
+            } else {
+                saveSaucesToStorage([{ id: Date.now().toString(), image: newSauceImage, content: newSauceContent, createdAt: Date.now() }, ...savedSauces]);
+            }
+            setNewSauceContent(''); setNewSauceImage(null); setIsAddingSauce(false);
+        };
+        const handleDeleteSauce = (id) => {
+            if (confirm("确定删除这个酱料配方吗？")) {
+                const newSauces = savedSauces.filter(s => s.id !== id);
+                saveSaucesToStorage(newSauces);
+                if (currentSauce?.id === id) { setView('sauces'); setCurrentSauce(null); }
+            }
+        };
+        const handleEditSauce = (sauce) => {
+            setNewSauceImage(sauce.image); setNewSauceContent(sauce.content);
+            setEditingSauceId(sauce.id); setIsAddingSauce(true); setView('sauces');
+        };
+
+        const getFontCss = async () => {
+            try {
+                const cssUrl = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap';
+                const res = await fetch(cssUrl);
+                return await res.text();
+            } catch (e) {
+                return '';
+            }
+        };
+
+        const downloadImage = async (elementId, filenamePrefix) => {
+             if (isDownloading) return;
+             setIsDownloading(true);
+             
+             // Mobile detection
+             const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+             try {
+                 // Wait for render
+                 await new Promise(resolve => setTimeout(resolve, 100));
+                 
+                 const element = document.getElementById(elementId);
+                 if (!element) { setIsDownloading(false); return; }
+
+                 const fontCss = await getFontCss();
+
+                 // Use toBlob for better memory handling on mobile
+                 const blob = await htmlToImage.toBlob(element, { 
+                     quality: 0.8, 
+                     pixelRatio: isMobile ? 1 : 2, // Reduce resolution on mobile
+                     backgroundColor: '#fffefc',
+                     fontEmbedCSS: fontCss,
+                     skipFonts: true, 
+                     cacheBust: true,
+                     skipAutoScale: true,
+                     filter: (node) => node.tagName !== 'LINK',
+                 });
+
+                 if (!blob) throw new Error("Generation failed");
+
+                 const url = URL.createObjectURL(blob);
+                 const link = document.createElement('a');
+                 link.download = `${filenamePrefix}-${Date.now()}.jpg`;
+                 link.href = url;
+                 document.body.appendChild(link);
+                 link.click();
+                 document.body.removeChild(link);
+                 URL.revokeObjectURL(url);
+             } catch (error) {
+                 console.error('Download failed', error);
+                 alert("图片生成失败，请重试");
+             } finally {
+                 setIsDownloading(false);
+             }
+        };
+
+        const handleDownloadCard = (id, prefix) => downloadImage(id, prefix);
+        const handleDownloadTip = (id) => downloadImage(`tip-${id}`, 'cooking-tip');
+
+        const resetForm = () => {
+            setName(''); setImage(null); setIngredients([]); setNotes(''); setTags([]);
+            setSource(RecipeSource.EXCLUSIVE); setCuisine(CuisineType.HOME_COOKING); setCookingTime('');
+            setEditingId(null);
+        };
+
+        const NavHeader = ({ title, showBack = true, onBack }) => (
+            <div className="flex items-center justify-between py-6 px-6 shrink-0 z-20">
+                {showBack ? <button onClick={onBack || (() => setView('home'))} className="w-10 h-10 flex items-center justify-center rounded-full bg-white border border-retro-line text-retro-text hover:bg-retro-bg transition-colors shadow-sm"><Icon name="Home" size={18} /></button> : <div className="w-10" />}
+                <h1 className="text-xl font-serif font-bold text-retro-text tracking-widest">{title}</h1>
+                <div className="w-10"></div>
+            </div>
+        );
+
+        const renderHome = () => (
+            <div className="h-full flex flex-col items-center justify-center px-6 animate-fade-in pb-10">
+                <div className="mb-12 text-center space-y-3">
+                    <div className="w-20 h-20 bg-retro-text text-retro-paper rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl"><Icon name="ChefHat" size={40} strokeWidth={1.5} /></div>
+                    <h1 className="text-4xl font-serif font-bold text-retro-text tracking-tight">有点食意</h1>
+                    <p className="text-xs font-serif text-retro-muted uppercase tracking-[0.3em]">开吃前请翻我</p>
+                </div>
+                <div className="w-full max-w-xs space-y-4">
+                    {[
+                        { id: 'create', icon: 'Plus', label: '创建食谱', sub: '记录新菜', action: () => { resetForm(); setView('form'); } },
+                        { id: 'book', icon: 'BookOpen', label: '我的食谱', sub: '翻阅收藏', action: () => setView('book') },
+                        { id: 'tips', icon: 'Lightbulb', label: '独家味觉', sub: '下厨灵感', action: () => setView('tips') },
+                        { id: 'sauce', icon: 'Utensils', label: '酱一下', sub: '秘制酱料', action: () => setView('sauces') }
+                    ].map((item) => (
+                        <button key={item.id} onClick={item.action} className="w-full bg-white border border-retro-line p-4 rounded-lg shadow-retro-hover hover:shadow-retro hover:-translate-y-0.5 transition-all flex items-center justify-between group">
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-full bg-retro-bg flex items-center justify-center text-retro-text group-hover:bg-retro-text group-hover:text-white transition-colors"><Icon name={item.icon} size={20} /></div>
+                                <div className="text-left"><h3 className="font-bold text-retro-text text-sm">{item.label}</h3><p className="text-[10px] text-retro-muted uppercase tracking-wider">{item.sub}</p></div>
+                            </div>
+                            <Icon name="ChevronRight" size={16} className="text-retro-muted opacity-50 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const renderForm = () => (
+            <div className="h-full flex flex-col bg-retro-bg animate-slide-up">
+              <NavHeader title={editingId ? "编辑食谱" : "创建食谱"} />
+              <div className="flex-1 overflow-y-auto px-6 pb-24">
+                <div className="max-w-xl mx-auto space-y-8">
+                    <div onClick={() => fileInputRef.current?.click()} className={`w-full aspect-[4/3] bg-white border border-dashed border-retro-line flex flex-col items-center justify-center relative overflow-hidden transition-all cursor-pointer ${image ? '' : 'hover:bg-retro-paper'}`}>
+                        {image ? (
+                            <div className="w-full h-full relative group">
+                                <img src={image} className="w-full h-full object-cover" alt="upload" />
+                                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"><span className="bg-white/90 text-retro-text px-3 py-1 rounded-full text-xs font-bold shadow-sm">更换图片</span></div>
+                            </div>
+                        ) : (
+                            <div className="text-center text-retro-muted"><Icon name="Upload" className="mx-auto mb-2 opacity-50" size={24} /><span className="text-xs tracking-wider">上传成品图 (4:3)</span></div>
+                        )}
+                        <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+                    </div>
+                    <div className="space-y-6 mt-4">
+                        <div>
+                            <label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">菜品名称</label>
+                            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="输入菜名..." className="w-full bg-transparent border-b border-retro-line py-2 text-xl font-serif font-bold text-retro-text focus:outline-none focus:border-retro-text placeholder-retro-muted/30" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">来源</label>
+                                <div className="flex flex-col gap-2">
+                                    {Object.values(RecipeSource).map((s) => (
+                                        <button key={s} onClick={() => setSource(s)} className={`px-3 py-2 text-xs font-bold rounded-lg border transition-all ${source === s ? 'bg-retro-text text-white border-retro-text' : 'bg-white text-retro-text border-retro-line'}`}>{s}</button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                 <div>
+                                    <label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">菜系</label>
+                                    <select value={cuisine} onChange={(e) => setCuisine(e.target.value)} className="w-full bg-white border border-retro-line rounded-lg py-2 px-3 text-sm font-bold text-retro-text focus:outline-none">
+                                        {CUISINE_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                 </div>
+                                 <div>
+                                    <label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">烹饪时间</label>
+                                    <input value={cookingTime} onChange={(e) => setCookingTime(e.target.value)} placeholder="如: 30分钟" className="w-full bg-transparent border-b border-retro-line py-1 text-sm text-retro-text focus:outline-none focus:border-retro-text" />
+                                 </div>
+                            </div>
+                        </div>
+                        <div><label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">食材清单</label><IngredientPicker selectedIngredients={ingredients} onChange={setIngredients} /></div>
+                        <div><label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">烹饪笔记 & 独家秘方</label><textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="记录下你的烹饪心得..." className="w-full h-32 bg-white/50 border border-retro-line rounded-lg p-4 text-sm leading-relaxed text-retro-text focus:outline-none focus:border-retro-text resize-none" /></div>
+                        <div>
+                            <label className="text-[10px] uppercase tracking-widest text-retro-muted block mb-2">标签 (选填)</label>
+                            <div className="flex gap-2 mb-2 flex-wrap">{tags.map(t => (<span key={t} className="px-2 py-1 bg-retro-line text-retro-text text-xs rounded-full flex items-center gap-1">#{t} <Icon name="X" size={12} className="cursor-pointer hover:text-red-500" onClick={() => setTags(tags.filter(tag => tag !== t))} /></span>))}</div>
+                            <div className="flex gap-2"><input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAddTag()} placeholder="输入标签后回车..." className="flex-1 bg-white border border-retro-line rounded-lg px-3 py-2 text-sm focus:outline-none" /><button onClick={handleAddTag} className="p-2 bg-retro-text text-white rounded-lg"><Icon name="Plus" size={18}/></button></div>
+                        </div>
+                    </div>
+                </div>
+              </div>
+              <div className="absolute bottom-6 left-6 right-6">
+                  <button onClick={handlePreview} className="w-full bg-retro-text text-white py-4 rounded-xl font-bold shadow-xl hover:translate-y-0.5 hover:shadow-lg transition-all flex items-center justify-center gap-2"><Icon name="BookOpen" size={20} />{editingId ? "更新食谱卡片" : "生成食谱卡片"}</button>
+              </div>
+            </div>
+        );
+
+        const renderPreview = () => (
+            <div className="h-full flex flex-col bg-stone-100 animate-fade-in">
+                <div className="flex items-center justify-between p-4">
+                    <button onClick={() => setView('form')} className="p-2 hover:bg-stone-200 rounded-full"><Icon name="ArrowLeft" size={24} className="text-retro-text"/></button>
+                    <h2 className="font-serif font-bold text-retro-text">预览</h2>
+                    <div className="w-10" />
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 flex items-start justify-center">
+                    {currentRecipe && <RecipeCard recipe={currentRecipe} className="max-w-md w-full" />}
+                </div>
+                <div className="p-6 bg-white border-t border-retro-line flex gap-4">
+                     <button onClick={() => setView('form')} className="flex-1 py-3 border-2 border-retro-text text-retro-text font-bold rounded-lg hover:bg-stone-50">返回修改</button>
+                     <button onClick={handleConfirmSave} className="flex-[2] py-3 bg-retro-accent text-white font-bold rounded-lg shadow-lg hover:brightness-110 flex items-center justify-center gap-2"><Icon name="Save" size={20} /> {editingId ? "确认更新" : "确认收录"}</button>
+                </div>
+            </div>
+        );
+
+        const renderBook = () => (
+            <div className="h-full flex flex-col bg-retro-bg animate-fade-in">
+                <NavHeader title="我的食谱" />
+                <div className="px-6 mb-4">
+                    <div className="relative">
+                        <Icon name="Search" className="absolute left-3 top-1/2 -translate-y-1/2 text-retro-muted" size={18} />
+                        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="搜索菜名、标签..." className="w-full pl-10 pr-4 py-3 bg-white border border-retro-line rounded-lg text-sm text-retro-text focus:outline-none focus:border-retro-text" />
+                        {searchTerm && <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-retro-muted"><Icon name="X" size={16} /></button>}
+                    </div>
+                </div>
+                <div className="flex-1 overflow-y-auto px-6 pb-20">
+                    {filteredRecipes.length === 0 ? (
+                        <div className="text-center mt-20 text-retro-muted">
+                            <Icon name="BookOpen" size={48} className="mx-auto mb-4 opacity-30" />
+                            <p>这里还是一片空白...</p>
+                            <button onClick={() => setView('form')} className="mt-4 text-retro-accent font-bold underline">去记录第一道菜</button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-4">
+                            {filteredRecipes.map((recipe) => (
+                                <div key={recipe.id} onClick={() => { setCurrentRecipe(recipe); setView('read'); }} className="bg-white rounded-lg shadow-retro-hover hover:shadow-retro transition-all cursor-pointer overflow-hidden border border-retro-line flex flex-col">
+                                    <div className="aspect-[4/3] w-full bg-stone-100 overflow-hidden relative">
+                                        {recipe.image ? <div className="w-full h-full relative overflow-hidden flex items-center justify-center"><img src={recipe.image} className="w-full h-full object-cover" alt={recipe.name} /></div> : <div className="w-full h-full flex items-center justify-center text-stone-300"><Icon name="ChefHat" size={24}/></div>}
+                                        <div className="absolute top-2 right-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-sm">{recipe.cuisine}</div>
+                                    </div>
+                                    <div className="p-3 flex flex-col flex-1">
+                                        <h3 className="font-serif font-bold text-retro-text text-sm truncate mb-1">{recipe.name}</h3>
+                                        <div className="flex items-center justify-between mt-auto"><span className="text-[10px] text-retro-muted">{new Date(recipe.createdAt).toLocaleDateString('zh-CN')}</span></div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+
+        const renderRead = () => {
+            if (!currentRecipe) return null;
+            return (
+              <div className="h-full flex flex-col bg-stone-100 animate-fade-in">
+                  <div className="flex items-center justify-between p-4">
+                    <button onClick={() => setView('book')} className="p-2 hover:bg-stone-200 rounded-full"><Icon name="ArrowLeft" size={24} className="text-retro-text"/></button>
+                    <h2 className="font-serif font-bold text-retro-text">查看食谱</h2>
+                    <div className="flex gap-2"><button onClick={() => handleDelete(currentRecipe.id)} className="p-2 hover:bg-red-100 text-retro-muted hover:text-red-500 rounded-full transition-colors"><Icon name="Trash2" size={20}/></button></div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 flex items-start justify-center">
+                      <div id="recipe-card-export" className="max-w-md w-full"><RecipeCard recipe={currentRecipe} /></div>
+                  </div>
+                  <div className="p-6 bg-white border-t border-retro-line flex gap-3">
+                       <button onClick={() => handleEdit(currentRecipe)} className="flex-1 py-3 border-2 border-retro-text text-retro-text font-bold rounded-lg hover:bg-stone-50 flex items-center justify-center gap-2"><Icon name="Edit3" size={20} /> 编辑</button>
+                       <button onClick={() => handleDownloadCard('recipe-card-export', 'recipe')} disabled={isDownloading} className="flex-1 py-3 bg-retro-text text-white font-bold rounded-lg shadow-lg hover:bg-black flex items-center justify-center gap-2 disabled:opacity-50">
+                           {isDownloading ? <Icon name="Sparkles" className="animate-spin" size={20}/> : <Icon name="Download" size={20} />} {isDownloading ? '生成中' : '保存到相册'}
+                       </button>
+                  </div>
+              </div>
+            );
+        };
+
+        const renderTips = () => (
+            <div className="h-full flex flex-col bg-retro-bg animate-fade-in">
+                <NavHeader title="独家味觉" />
+                <div id="tips-container" className="flex-1 overflow-y-auto px-6 pb-20">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="aspect-square bg-white border-2 border-dashed border-retro-line rounded-lg p-4 flex flex-col items-center justify-center gap-2 group hover:border-retro-accent transition-colors">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${editingTipId ? 'bg-retro-accent text-white' : 'bg-retro-line/50 text-retro-muted group-hover:bg-retro-accent group-hover:text-white'}`}>{editingTipId ? <Icon name="Edit3" size={20} /> : <Icon name="PenTool" size={20} />}</div>
+                            <textarea value={newTipContent} onChange={(e) => setNewTipContent(e.target.value)} placeholder={editingTipId ? "修改你的笔记..." : "记录一条新的烹饪灵感..."} className="w-full text-center bg-transparent text-sm focus:outline-none resize-none placeholder-retro-muted/50" onKeyDown={(e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSaveTip(); } }} />
+                            {newTipContent && (<div className="flex gap-2">{editingTipId && <button onClick={() => { setEditingTipId(null); setNewTipContent(''); }} className="text-xs text-retro-muted">取消</button>}<button onClick={handleSaveTip} className="text-xs font-bold text-retro-accent">{editingTipId ? "更新" : "保存"}</button></div>)}
+                        </div>
+                        {savedTips.map((tip) => (
+                            <div key={tip.id} className="relative group">
+                                <div id={`tip-${tip.id}`} className="aspect-square bg-[#fffef0] shadow-md p-4 rounded-sm rotate-1 hover:rotate-0 transition-transform flex flex-col">
+                                    <div className="w-8 h-2 bg-retro-accent/20 mx-auto mb-2 rounded-full shrink-0"></div>
+                                    <p className="text-sm font-hand text-retro-text leading-relaxed line-clamp-5 flex-1">{tip.content}</p>
+                                    <span className="text-[10px] text-retro-muted mt-auto text-right block">{new Date(tip.createdAt).toLocaleDateString('zh-CN')}</span>
+                                </div>
+                                <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 rounded-full p-1 shadow-sm z-10">
+                                    <button onClick={() => handleEditTip(tip)} className="p-1 hover:bg-stone-200 rounded-full text-retro-text"><Icon name="Edit3" size={12} /></button>
+                                    <button onClick={() => handleDownloadTip(tip.id)} className="p-1 hover:bg-stone-200 rounded-full text-retro-text"><Icon name="Download" size={12} /></button>
+                                    <button onClick={() => handleDeleteTip(tip.id)} className="p-1 hover:bg-red-100 rounded-full text-red-500"><Icon name="Trash2" size={12} /></button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const renderSauces = () => (
+            <div className="h-full flex flex-col bg-retro-bg animate-fade-in relative">
+                <NavHeader title="酱一下" />
+                <div className="flex-1 overflow-y-auto px-6 pb-24">
+                    {isAddingSauce && (
+                        <div className="bg-white border-2 border-retro-accent/20 rounded-lg p-4 mb-6 animate-slide-up shadow-retro">
+                            <div className="flex justify-between items-center mb-4"><h3 className="font-bold text-retro-text">{editingSauceId ? "编辑酱料" : "新增酱料"}</h3><button onClick={() => { setIsAddingSauce(false); setNewSauceImage(null); setNewSauceContent(''); setEditingSauceId(null); }} className="text-retro-muted hover:text-retro-text"><Icon name="X" size={18}/></button></div>
+                            <div onClick={() => sauceInputRef.current?.click()} className="w-full aspect-[4/3] bg-stone-50 border border-dashed border-retro-line rounded-lg flex items-center justify-center cursor-pointer mb-4 overflow-hidden">
+                                {newSauceImage ? <img src={newSauceImage} className="w-full h-full object-cover" /> : <div className="text-retro-muted text-xs flex flex-col items-center"><Icon name="Upload" size={16} className="mb-1"/>上传酱料图 (4:3)</div>}
+                                <input type="file" ref={sauceInputRef} onChange={handleSauceImageUpload} accept="image/*" className="hidden" />
+                            </div>
+                            <textarea value={newSauceContent} onChange={(e) => setNewSauceContent(e.target.value)} placeholder="输入酱料配方..." className="w-full h-24 bg-stone-50 border border-retro-line rounded-lg p-3 text-sm focus:outline-none focus:border-retro-accent resize-none mb-4" />
+                            <button onClick={handleSaveSauce} disabled={!newSauceContent && !newSauceImage} className="w-full py-2 bg-retro-accent text-white rounded-lg font-bold shadow-sm disabled:opacity-50">{editingSauceId ? "更新保存" : "保存酱料"}</button>
+                        </div>
+                    )}
+                    <div className="space-y-4">
+                        {savedSauces.length === 0 && !isAddingSauce && <div className="text-center text-retro-muted py-10"><Icon name="Utensils" size={40} className="mx-auto mb-4 opacity-30" /><p>还没有私藏的酱料配方...</p></div>}
+                        {savedSauces.map(sauce => (
+                            <div key={sauce.id} onClick={() => { setCurrentSauce(sauce); setView('readSauce'); }} className="bg-white p-4 rounded-lg shadow-sm border border-retro-line flex gap-4 cursor-pointer hover:shadow-retro-hover transition-all">
+                                <div className="w-20 h-20 bg-stone-100 rounded-md shrink-0 overflow-hidden border border-retro-line">
+                                    {sauce.image ? <img src={sauce.image} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-retro-muted"><Icon name="Utensils" size={16}/></div>}
+                                </div>
+                                <div className="flex-1"><p className="text-sm text-retro-text whitespace-pre-wrap leading-relaxed font-serif line-clamp-3">{sauce.content}</p><div className="flex justify-between items-center mt-2"><span className="text-[10px] text-retro-muted">{new Date(sauce.createdAt).toLocaleDateString('zh-CN')}</span></div></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                {!isAddingSauce && (
+                    <div className="absolute bottom-6 left-6 right-6">
+                        <button onClick={() => { setIsAddingSauce(true); setNewSauceImage(null); setNewSauceContent(''); setEditingSauceId(null); }} className="w-full bg-retro-text text-white py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-black transition-colors"><Icon name="Plus" size={18} /> 新增酱料</button>
+                    </div>
+                )}
+            </div>
+        );
+
+        const renderReadSauce = () => {
+          if (!currentSauce) return null;
+          return (
+            <div className="h-full flex flex-col bg-stone-100 animate-fade-in">
+                <div className="flex items-center justify-between p-4">
+                  <button onClick={() => setView('sauces')} className="p-2 hover:bg-stone-200 rounded-full"><Icon name="ArrowLeft" size={24} className="text-retro-text"/></button>
+                  <h2 className="font-serif font-bold text-retro-text">酱料卡片</h2>
+                  <div className="flex gap-2"><button onClick={() => handleDeleteSauce(currentSauce.id)} className="p-2 hover:bg-red-100 text-retro-muted hover:text-red-500 rounded-full transition-colors"><Icon name="Trash2" size={20}/></button></div>
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 flex items-start justify-center"><div id="sauce-card-export" className="max-w-md w-full"><SauceCard sauce={currentSauce} /></div></div>
+                <div className="p-6 bg-white border-t border-retro-line flex gap-3">
+                     <button onClick={() => handleEditSauce(currentSauce)} className="flex-1 py-3 border-2 border-retro-text text-retro-text font-bold rounded-lg hover:bg-stone-50 flex items-center justify-center gap-2"><Icon name="Edit3" size={20} /> 编辑</button>
+                     <button onClick={() => handleDownloadCard('sauce-card-export', 'sauce')} disabled={isDownloading} className="flex-1 py-3 bg-retro-text text-white font-bold rounded-lg shadow-lg hover:bg-black flex items-center justify-center gap-2 disabled:opacity-50">
+                         {isDownloading ? <Icon name="Sparkles" className="animate-spin" size={20}/> : <Icon name="Download" size={20} />} {isDownloading ? '生成中' : '保存到相册'}
+                     </button>
+                </div>
+            </div>
+          );
+        };
+
+        return (
+          <div className="w-full h-screen bg-retro-bg text-retro-text font-sans overflow-hidden flex flex-col max-w-lg mx-auto shadow-2xl relative">
+            {view === 'home' && renderHome()}
+            {view === 'form' && renderForm()}
+            {view === 'preview' && renderPreview()}
+            {view === 'book' && renderBook()}
+            {view === 'read' && renderRead()}
+            {view === 'tips' && renderTips()}
+            {view === 'sauces' && renderSauces()}
+            {view === 'readSauce' && renderReadSauce()}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
